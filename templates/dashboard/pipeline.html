@@ -1,0 +1,504 @@
+{% extends "dashboard/base.html" %}
+
+{% block title %}Pipeline{% endblock %}
+{% block page_title %}Pipeline de Ventas{% endblock %}
+{% block content_class %}content-full{% endblock %}
+
+{% block extra_head %}
+<style>
+    /* Pipeline embedded styles for reliability */
+    .pipe-header-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 16px;
+        padding: 12px 14px;
+        background: #fff;
+        border-radius: 12px;
+        border: 1px solid #e5e7eb;
+        box-shadow: 0 1px 3px rgba(0,0,0,.05);
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+    .pipe-stats-row {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+    }
+    .pipe-stat-box {
+        display: flex;
+        flex-direction: column;
+    }
+    .pipe-stat-num {
+        font-size: 1.3rem;
+        font-weight: 800;
+        color: #111827;
+        letter-spacing: -0.5px;
+    }
+    .pipe-stat-txt {
+        font-size: 0.7rem;
+        color: #9ca3af;
+        font-weight: 500;
+    }
+    .pipe-stat-sep {
+        width: 1px;
+        height: 30px;
+        background: #e5e7eb;
+    }
+    .pipe-actions-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 1;
+        min-width: 0;
+    }
+    .pipe-actions-row .filter-select {
+        max-width: 160px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .kb-board {
+        display: flex !important;
+        flex-direction: row !important;
+        gap: 12px;
+        overflow-x: auto;
+        padding-bottom: 12px;
+        min-height: calc(100vh - 210px);
+        -webkit-overflow-scrolling: touch;
+    }
+    .kb-col {
+        flex: 0 0 230px;
+        min-width: 230px;
+        background: #f5f6fa;
+        border-radius: 12px;
+        border: 1px solid #e5e7eb;
+        display: flex;
+        flex-direction: column;
+    }
+    .kb-col-closed {
+        opacity: 0.6;
+    }
+    .kb-col-head {
+        padding: 12px 14px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 1px solid #e5e7eb;
+        background: #fff;
+        border-radius: 12px 12px 0 0;
+    }
+    .kb-col-title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.83rem;
+        font-weight: 700;
+        color: #111827;
+    }
+    .kb-dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        display: inline-block;
+        flex-shrink: 0;
+    }
+    .kb-count {
+        font-size: 0.72rem;
+        font-weight: 700;
+        color: #9ca3af;
+        background: #f5f6fa;
+        padding: 2px 8px;
+        border-radius: 20px;
+        min-width: 24px;
+        text-align: center;
+    }
+    .kb-cards {
+        flex: 1;
+        padding: 8px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        overflow-y: auto;
+        min-height: 60px;
+        transition: background 0.2s;
+    }
+    .kb-cards.dragover {
+        background: rgba(99,102,241,.07);
+    }
+    .kb-card {
+        background: #fff;
+        border: 1px solid #e5e7eb;
+        border-radius: 10px;
+        padding: 12px;
+        cursor: pointer;
+        transition: all 0.2s;
+        box-shadow: 0 1px 3px rgba(0,0,0,.04);
+    }
+    .kb-card:hover {
+        box-shadow: 0 4px 16px rgba(0,0,0,.08);
+        border-color: #6366f1;
+        transform: translateY(-1px);
+    }
+    .kb-card.dragging {
+        opacity: 0.4;
+        transform: rotate(2deg);
+    }
+    .kb-card-top {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 8px;
+    }
+    .kb-avatar {
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        background: linear-gradient(135deg, #6366f1, #818cf8);
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        font-size: 0.72rem;
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        flex-shrink: 0;
+        letter-spacing: -0.3px;
+    }
+    .kb-card-info {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+    }
+    .kb-card-name {
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: #111827;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .kb-card-phone {
+        font-size: 0.7rem;
+        color: #9ca3af;
+    }
+    .kb-card-proj {
+        font-size: 0.68rem;
+        color: #92400e;
+        background: #fef3c7;
+        padding: 2px 8px;
+        border-radius: 4px;
+        display: inline-block;
+        margin-bottom: 6px;
+        font-weight: 500;
+    }
+    .kb-tags {
+        display: flex;
+        gap: 4px;
+        flex-wrap: wrap;
+        margin-bottom: 6px;
+    }
+    .kb-tag {
+        font-size: 0.6rem;
+        font-weight: 600;
+        padding: 2px 6px;
+        border-radius: 4px;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+    }
+    .kb-tag-email { background: #dbeafe; color: #1e40af; }
+    .kb-tag-cita { background: #fef3c7; color: #92400e; }
+    .kb-tag-ok { background: #d1fae5; color: #065f46; }
+    .kb-tag-no { background: #fee2e2; color: #991b1b; }
+    .kb-card-foot {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    .kb-time {
+        font-size: 0.68rem;
+        color: #9ca3af;
+    }
+    .kb-chat-link {
+        width: 24px;
+        height: 24px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 5px;
+        color: #9ca3af;
+        transition: all 0.2s;
+        text-decoration: none;
+    }
+    .kb-chat-link:hover {
+        background: #eef2ff;
+        color: #6366f1;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Pipeline Header -->
+<div class="pipe-header-bar">
+    <div class="pipe-stats-row">
+        <div class="pipe-stat-box">
+            <span class="pipe-stat-num" id="pipeTotal">–</span>
+            <span class="pipe-stat-txt">Total Leads</span>
+        </div>
+        <div class="pipe-stat-sep"></div>
+        <div class="pipe-stat-box">
+            <span class="pipe-stat-num" style="color:#10b981" id="pipeConverted">–</span>
+            <span class="pipe-stat-txt">Tasa Conversión</span>
+        </div>
+        <div class="pipe-stat-sep"></div>
+        <div class="pipe-stat-box">
+            <span class="pipe-stat-num" style="color:#f59e0b" id="pipeToday">–</span>
+            <span class="pipe-stat-txt">Activos Hoy</span>
+        </div>
+    </div>
+    <div class="pipe-actions-row">
+        <select id="pipeFilterProyecto" class="filter-select filter-sm" onchange="loadPipeline()">
+            <option value="">Todos los proyectos</option>
+        </select>
+        <button class="btn btn-sm" onclick="loadPipeline()">
+            <span class="material-symbols-rounded" style="font-size:15px">refresh</span> Actualizar
+        </button>
+    </div>
+</div>
+
+<!-- Kanban Board -->
+<div class="kb-board" id="kanbanBoard">
+    <div class="kb-col" data-stage="nuevo">
+        <div class="kb-col-head">
+            <div class="kb-col-title"><span class="kb-dot" style="background:#3b82f6"></span> Nuevo</div>
+            <span class="kb-count" id="count-nuevo">0</span>
+        </div>
+        <div class="kb-cards" id="cards-nuevo" ondrop="dropCard(event)" ondragover="allowDrop(event)" data-stage="nuevo"></div>
+    </div>
+
+    <div class="kb-col" data-stage="calificado">
+        <div class="kb-col-head">
+            <div class="kb-col-title"><span class="kb-dot" style="background:#8b5cf6"></span> Calificado</div>
+            <span class="kb-count" id="count-calificado">0</span>
+        </div>
+        <div class="kb-cards" id="cards-calificado" ondrop="dropCard(event)" ondragover="allowDrop(event)" data-stage="calificado"></div>
+    </div>
+
+    <div class="kb-col" data-stage="contactado">
+        <div class="kb-col-head">
+            <div class="kb-col-title"><span class="kb-dot" style="background:#06b6d4"></span> Contactado</div>
+            <span class="kb-count" id="count-contactado">0</span>
+        </div>
+        <div class="kb-cards" id="cards-contactado" ondrop="dropCard(event)" ondragover="allowDrop(event)" data-stage="contactado"></div>
+    </div>
+
+    <div class="kb-col" data-stage="cita_agendada">
+        <div class="kb-col-head">
+            <div class="kb-col-title"><span class="kb-dot" style="background:#f59e0b"></span> Cita Agendada</div>
+            <span class="kb-count" id="count-cita_agendada">0</span>
+        </div>
+        <div class="kb-cards" id="cards-cita_agendada" ondrop="dropCard(event)" ondragover="allowDrop(event)" data-stage="cita_agendada"></div>
+    </div>
+
+    <div class="kb-col" data-stage="en_gestion">
+        <div class="kb-col-head">
+            <div class="kb-col-title"><span class="kb-dot" style="background:#10b981"></span> En Gestión</div>
+            <span class="kb-count" id="count-en_gestion">0</span>
+        </div>
+        <div class="kb-cards" id="cards-en_gestion" ondrop="dropCard(event)" ondragover="allowDrop(event)" data-stage="en_gestion"></div>
+    </div>
+
+    <div class="kb-col kb-col-closed" data-stage="no_interesado">
+        <div class="kb-col-head">
+            <div class="kb-col-title"><span class="kb-dot" style="background:#ef4444"></span> No Interesado</div>
+            <span class="kb-count" id="count-no_interesado">0</span>
+        </div>
+        <div class="kb-cards" id="cards-no_interesado" ondrop="dropCard(event)" ondragover="allowDrop(event)" data-stage="no_interesado"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const STAGE_MAP = {
+    'nuevo':'nuevo','calificado':'calificado','contactado':'contactado',
+    'cita agendada':'cita_agendada','cita_agendada':'cita_agendada',
+    'en gestión':'en_gestion','en gestion':'en_gestion','en_gestion':'en_gestion',
+    'no interesado':'no_interesado','no_interesado':'no_interesado','descartado':'no_interesado'
+};
+const STAGE_LABELS = {
+    'nuevo':'Nuevo','calificado':'Calificado','contactado':'Contactado',
+    'cita_agendada':'Cita Agendada','en_gestion':'En Gestión','no_interesado':'No Interesado'
+};
+function mapStage(e){ if(!e) return 'nuevo'; return STAGE_MAP[e.toLowerCase().trim()] || 'nuevo'; }
+
+document.addEventListener('DOMContentLoaded', () => {
+    loadPipeline();
+    loadPipelineFilterOptions();
+});
+
+async function loadPipelineFilterOptions() {
+    try {
+        const r = await fetch('/api/v1/dashboard/filter-options');
+        const d = await r.json();
+        const s = document.getElementById('pipeFilterProyecto');
+        (d.proyectos || []).forEach(p => { if(p) s.innerHTML += `<option value="${p}">${p}</option>`; });
+    } catch(e) { console.error(e); }
+}
+
+async function loadPipeline() {
+    try {
+        const proyecto = document.getElementById('pipeFilterProyecto').value;
+        const params = new URLSearchParams({ limit: 100 });
+        if (proyecto) params.append('proyecto', proyecto);
+
+        const r = await fetch('/api/v1/dashboard/conversations?' + params);
+        if (!r.ok) { console.error('API error', r.status); return; }
+        const d = await r.json();
+        const convs = d.items || d;
+
+        // Clear columns
+        Object.keys(STAGE_LABELS).forEach(s => {
+            document.getElementById('cards-' + s).innerHTML = '';
+        });
+
+        const counts = {};
+        Object.keys(STAGE_LABELS).forEach(s => counts[s] = 0);
+
+        convs.forEach(c => {
+            const stage = mapStage(c.estado_lead);
+            counts[stage] = (counts[stage] || 0) + 1;
+            const container = document.getElementById('cards-' + stage);
+            if (container) container.insertAdjacentHTML('beforeend', createCard(c, stage));
+        });
+
+        // Update counts
+        Object.keys(STAGE_LABELS).forEach(s => {
+            document.getElementById('count-' + s).textContent = counts[s] || 0;
+        });
+
+        // Stats
+        const total = convs.length;
+        document.getElementById('pipeTotal').textContent = total;
+        const converted = (counts.cita_agendada || 0) + (counts.en_gestion || 0);
+        document.getElementById('pipeConverted').textContent = total > 0 ? Math.round(converted / total * 100) + '%' : '0%';
+
+        const now = new Date();
+        const dayAgo = new Date(now - 24*60*60*1000);
+        const active = convs.filter(c => c.timestamp_last_message && new Date(c.timestamp_last_message) > dayAgo).length;
+        document.getElementById('pipeToday').textContent = active;
+
+    } catch(e) { console.error('Error loading pipeline:', e); }
+}
+
+function createCard(c, stage) {
+    const name = c.nombre_lead || 'Sin nombre';
+    // Génera iniciales filtrando palabras con caracteres válidos (letras/acentos)
+    const letterRe = /[a-zA-ZáéíóúÁÉÍÓÚüÜñÑ]/;
+    const words = name.split(/\s+/).filter(w => letterRe.test(w));
+    let initials;
+    if (words.length > 0) {
+        initials = words.map(w => w.replace(/[^a-zA-ZáéíóúÁÉÍÓÚüÜñÑ]/g, '')[0] || '').filter(Boolean).join('').substring(0, 2).toUpperCase();
+    }
+    if (!initials) {
+        // Fallback: primera letra del wa_id (número de teléfono)
+        initials = (c.wa_id || '#').replace(/\D/g, '')[0] || '#';
+    }
+    const proyecto = c.proyecto || '';
+    const lastMsg = c.timestamp_last_message ? timeAgo(c.timestamp_last_message) : '';
+    const hasEmail = c.email ? '<span class="kb-tag kb-tag-email">Email</span>' : '';
+    const hasAppt = (c.estado_lead || '').toLowerCase().includes('cita') ? '<span class="kb-tag kb-tag-cita">Cita</span>' : '';
+    const complete = c.data_complete ? '<span class="kb-tag kb-tag-ok">Completo</span>' : '';
+    const chatLink = c.thread_id ? '/dashboard/conversation/' + c.thread_id : '#';
+    const safeJson = JSON.stringify(c).replace(/"/g, '&quot;');
+
+    return '<div class="kb-card" draggable="true" ondragstart="dragCard(event)" data-id="' + c.id + '" data-stage="' + stage + '" onclick="openLeadModal(' + safeJson + ')">' +
+        '<div class="kb-card-top">' +
+            '<div class="kb-avatar">' + initials + '</div>' +
+            '<div class="kb-card-info">' +
+                '<span class="kb-card-name">' + name + '</span>' +
+                '<span class="kb-card-phone">' + (c.wa_id || '') + '</span>' +
+            '</div>' +
+        '</div>' +
+        (proyecto ? '<div class="kb-card-proj">' + proyecto + '</div>' : '') +
+        '<div class="kb-tags">' + hasEmail + hasAppt + complete + '</div>' +
+        '<div class="kb-card-foot">' +
+            '<span class="kb-time">' + lastMsg + '</span>' +
+            (c.thread_id ? '<a href="' + chatLink + '" class="kb-chat-link" onclick="event.stopPropagation()"><span class="material-symbols-rounded" style="font-size:14px">chat</span></a>' : '') +
+        '</div>' +
+    '</div>';
+}
+
+function dragCard(e) {
+    e.dataTransfer.setData('text/plain', e.target.closest('.kb-card').dataset.id);
+    e.target.closest('.kb-card').classList.add('dragging');
+}
+
+function allowDrop(e) {
+    e.preventDefault();
+    e.currentTarget.classList.add('dragover');
+}
+
+document.addEventListener('dragend', function() {
+    document.querySelectorAll('.kb-card').forEach(function(c) { c.classList.remove('dragging'); });
+    document.querySelectorAll('.kb-cards').forEach(function(c) { c.classList.remove('dragover'); });
+});
+
+document.addEventListener('dragleave', function(e) {
+    if (e.target.classList && e.target.classList.contains('kb-cards')) {
+        e.target.classList.remove('dragover');
+    }
+});
+
+async function dropCard(e) {
+    e.preventDefault();
+    e.currentTarget.classList.remove('dragover');
+    var cardId = e.dataTransfer.getData('text/plain');
+    var newStage = e.currentTarget.dataset.stage;
+    var label = STAGE_LABELS[newStage] || newStage;
+    try {
+        await fetch('/api/v1/dashboard/conversations/' + cardId + '/stage', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ estado_lead: label })
+        });
+        loadPipeline();
+    } catch(err) { console.error('Error updating stage:', err); }
+}
+
+function openLeadModal(lead) {
+    document.getElementById('modalLeadName').textContent = lead.nombre_lead || 'Sin nombre';
+    var chatLink = lead.thread_id ? '/dashboard/conversation/' + lead.thread_id : '#';
+    var btn = document.getElementById('modalViewChat');
+    btn.href = chatLink;
+    btn.style.display = lead.thread_id ? '' : 'none';
+
+    var initials = (lead.nombre_lead || '?').split(' ').map(function(w) { return w[0]; }).join('').substring(0, 2).toUpperCase();
+    var body = document.getElementById('modalBody');
+    body.innerHTML = '<div style="display:flex;align-items:center;gap:12px;margin-bottom:18px">' +
+        '<div style="width:44px;height:44px;border-radius:11px;background:linear-gradient(135deg,#6366f1,#818cf8);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:1rem">' + initials + '</div>' +
+        '<div><div style="font-size:1rem;font-weight:700">' + (lead.nombre_lead || 'Sin nombre') + '</div><div style="font-size:.8rem;color:#9ca3af">' + (lead.wa_id || '') + '</div></div>' +
+    '</div>' +
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">' +
+        '<div style="display:flex;gap:8px"><span class="material-symbols-rounded" style="color:#6366f1;font-size:17px">mail</span><div><div style="font-size:.66rem;font-weight:600;text-transform:uppercase;color:#9ca3af">Email</div><div style="font-size:.82rem">' + (lead.email || 'No registrado') + '</div></div></div>' +
+        '<div style="display:flex;gap:8px"><span class="material-symbols-rounded" style="color:#6366f1;font-size:17px">apartment</span><div><div style="font-size:.66rem;font-weight:600;text-transform:uppercase;color:#9ca3af">Proyecto</div><div style="font-size:.82rem">' + (lead.proyecto || 'Sin proyecto') + '</div></div></div>' +
+        '<div style="display:flex;gap:8px"><span class="material-symbols-rounded" style="color:#6366f1;font-size:17px">flag</span><div><div style="font-size:.66rem;font-weight:600;text-transform:uppercase;color:#9ca3af">Estado</div><div style="font-size:.82rem">' + (lead.estado_lead || 'Nuevo') + '</div></div></div>' +
+        '<div style="display:flex;gap:8px"><span class="material-symbols-rounded" style="color:#6366f1;font-size:17px">schedule</span><div><div style="font-size:.66rem;font-weight:600;text-transform:uppercase;color:#9ca3af">Último mensaje</div><div style="font-size:.82rem">' + (lead.timestamp_last_message ? timeAgo(lead.timestamp_last_message) : 'N/A') + '</div></div></div>' +
+    '</div>';
+
+    document.getElementById('leadModal').classList.add('show');
+}
+
+function closeLeadModal() { document.getElementById('leadModal').classList.remove('show'); }
+document.getElementById('leadModal').addEventListener('click', function(e) { if (e.target.id === 'leadModal') closeLeadModal(); });
+
+function timeAgo(d) {
+    var ms = new Date() - new Date(d);
+    var m = Math.floor(ms / 60000);
+    if (m < 1) return 'ahora';
+    if (m < 60) return 'hace ' + m + 'm';
+    var h = Math.floor(m / 60);
+    if (h < 24) return 'hace ' + h + 'h';
+    return 'hace ' + Math.floor(h / 24) + 'd';
+}
+</script>
+{% endblock %}

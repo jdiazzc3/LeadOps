@@ -1,0 +1,435 @@
+{% extends "dashboard/base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block extra_head %}
+<style>
+    .dash-stats {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 14px;
+        margin-bottom: 22px;
+    }
+    .dash-stat {
+        background: #fff;
+        border-radius: 12px;
+        padding: 18px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        box-shadow: 0 1px 3px rgba(0,0,0,.05);
+        border: 1px solid #e5e7eb;
+        transition: all .2s;
+    }
+    .dash-stat:hover {
+        box-shadow: 0 4px 16px rgba(0,0,0,.08);
+        transform: translateY(-2px);
+    }
+    .dash-stat:first-child {
+        border-color: rgba(99,102,241,.2);
+        background: linear-gradient(135deg, rgba(99,102,241,.04), #fff);
+    }
+    .dash-stat-icon {
+        width: 46px;
+        height: 46px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 12px;
+        flex-shrink: 0;
+    }
+    .dash-stat-icon .material-symbols-rounded { font-size: 23px; }
+    .di-leads { background: #eef2ff; color: #6366f1; }
+    .di-active { background: #d1fae5; color: #10b981; }
+    .di-appt { background: #fef3c7; color: #f59e0b; }
+    .di-team { background: #ede9fe; color: #8b5cf6; }
+    .dash-stat-info { display: flex; flex-direction: column; }
+    .dash-stat-val {
+        font-size: 1.6rem;
+        font-weight: 800;
+        color: #111827;
+        letter-spacing: -1px;
+        line-height: 1.1;
+    }
+    .dash-stat-lbl {
+        font-size: 0.75rem;
+        color: #6b7280;
+        font-weight: 500;
+        margin-top: 2px;
+    }
+
+    .dash-row {
+        display: grid;
+        grid-template-columns: 1fr 320px;
+        gap: 16px;
+        margin-bottom: 22px;
+    }
+    .dash-panel {
+        background: #fff;
+        border-radius: 12px;
+        box-shadow: 0 1px 3px rgba(0,0,0,.05);
+        border: 1px solid #e5e7eb;
+        overflow: hidden;
+    }
+    .dash-panel-head {
+        padding: 12px 16px;
+        border-bottom: 1px solid #f0f1f3;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+    .dash-panel-head h2 {
+        font-size: 0.88rem;
+        font-weight: 700;
+        color: #111827;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .pi { font-size: 17px; color: #6366f1; }
+
+    /* Funnel */
+    .funnel-wrap { padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
+    .fnl-row { display: flex; align-items: center; gap: 10px; }
+    .fnl-bar-w { transition: width .6s ease; }
+    .fnl-bar {
+        padding: 8px 14px;
+        border-radius: 7px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        color: #fff;
+        font-weight: 600;
+        min-height: 34px;
+        animation: fnlSlide .5s ease both;
+    }
+    @keyframes fnlSlide { from { opacity:0; transform:scaleX(.3) } to { opacity:1; transform:scaleX(1) } }
+    .fnl-label { font-size: .78rem; }
+    .fnl-val { font-size: .88rem; font-weight: 800; }
+    .fnl-pct { font-size: .74rem; font-weight: 600; color: #6b7280; min-width: 44px; text-align: right; }
+
+    /* Conversion rings */
+    .conv-wrap { padding: 18px 14px; display: flex; flex-direction: row; gap: 14px; align-items: flex-start; justify-content: center; flex-wrap: wrap; }
+    .conv-item { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 0; flex: 1; min-width: 80px; }
+    .conv-ring-box { position: relative; width: 66px; height: 66px; display: flex; align-items: center; justify-content: center; }
+    .conv-ring-box svg { position: absolute; top: 0; left: 0; }
+    .conv-ring-pct { position: relative; font-size: .68rem; font-weight: 700; color: #111827; z-index: 1; }
+    .conv-ring-lbl { font-size: .75rem; font-weight: 600; color: #111827; margin-top: 5px; }
+    .conv-ring-sub { font-size: .64rem; color: #9ca3af; margin-top: 1px; }
+
+    /* Recent table */
+    .rc-table { width: 100%; border-collapse: collapse; }
+    .rc-table thead th {
+        padding: 9px 14px;
+        text-align: left;
+        font-size: .7rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: .5px;
+        color: #9ca3af;
+        background: #f5f6fa;
+        border-bottom: 1px solid #e5e7eb;
+    }
+    .rc-table tbody td {
+        padding: 10px 14px;
+        font-size: .84rem;
+        border-bottom: 1px solid #f0f1f3;
+        vertical-align: middle;
+    }
+    .rc-table tbody tr:hover { background: rgba(99,102,241,.03); }
+    .rc-table tbody tr:last-child td { border-bottom: none; }
+    .rc-row { cursor: pointer; transition: all .15s; }
+    .rc-row:hover { background: #eef2ff !important; }
+    .rc-lead { display: flex; align-items: center; gap: 10px; }
+    .rc-av {
+        width: 30px; height: 30px; border-radius: 8px;
+        background: linear-gradient(135deg, #6366f1, #818cf8);
+        color: #fff; display: flex; align-items: center; justify-content: center;
+        font-weight: 700; font-size: .65rem; flex-shrink: 0;
+    }
+    .rc-phone { display: block; font-size: .72rem; color: #9ca3af; }
+    .rc-badge {
+        display: inline-flex; padding: 3px 9px; border-radius: 20px;
+        font-size: .7rem; font-weight: 600; white-space: nowrap;
+    }
+    .rc-proj { background: #fef3c7; color: #92400e; }
+    .rc-estado { background: #e5e7eb; color: #374151; }
+    .rc-time { white-space: nowrap; color: #6b7280; font-size: .78rem; }
+    .rc-chat-btn {
+        width: 30px; height: 30px; display: inline-flex;
+        align-items: center; justify-content: center;
+        border-radius: 6px; color: #9ca3af; transition: all .15s;
+    }
+    .rc-chat-btn:hover { background: #eef2ff; color: #6366f1; }
+
+    /* Team */
+    .team-list { padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; }
+    .team-card {
+        display: flex; align-items: center; gap: 10px;
+        padding: 10px 12px; border-radius: 10px;
+        border: 1px solid #f0f1f3; background: #fff; transition: all .15s;
+    }
+    .team-card:hover { border-color: #6366f1; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
+    .team-av {
+        width: 36px; height: 36px; border-radius: 10px;
+        background: linear-gradient(135deg, #6366f1, #818cf8);
+        color: #fff; display: flex; align-items: center; justify-content: center;
+        font-weight: 700; font-size: .85rem; flex-shrink: 0;
+    }
+    .team-info { flex: 1; display: flex; flex-direction: column; }
+    .team-meta { font-size: .72rem; color: #9ca3af; }
+    .team-badge {
+        display: inline-flex; padding: 3px 9px; border-radius: 20px;
+        font-size: .68rem; font-weight: 600;
+    }
+    .tb-on { background: #d1fae5; color: #065f46; }
+    .tb-off { background: #fee2e2; color: #991b1b; }
+
+    /* Activity */
+    .act-feed { padding: 14px 18px; max-height: 320px; overflow-y: auto; }
+    .act-item {
+        display: flex; align-items: center; gap: 10px;
+        padding: 9px 0; border-bottom: 1px solid #f0f1f3;
+    }
+    .act-item:last-child { border-bottom: none; }
+    .act-dot {
+        width: 28px; height: 28px; border-radius: 8px;
+        display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .act-content { flex: 1; font-size: .83rem; color: #111827; display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .act-time { font-size: .72rem; color: #9ca3af; white-space: nowrap; }
+    .act-proj { display: inline-flex; padding: 1px 6px; border-radius: 20px; font-size: .62rem; font-weight: 600; background: #fef3c7; color: #92400e; }
+
+    @media (max-width: 1100px) {
+        .dash-stats { grid-template-columns: repeat(2, 1fr); }
+        .dash-row { grid-template-columns: 1fr; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Stats -->
+<div class="dash-stats">
+    <div class="dash-stat">
+        <div class="dash-stat-icon di-leads"><span class="material-symbols-rounded">forum</span></div>
+        <div class="dash-stat-info">
+            <span class="dash-stat-val" id="totalConversations">–</span>
+            <span class="dash-stat-lbl">Total Leads</span>
+        </div>
+    </div>
+    <div class="dash-stat">
+        <div class="dash-stat-icon di-active"><span class="material-symbols-rounded">trending_up</span></div>
+        <div class="dash-stat-info">
+            <span class="dash-stat-val" id="activeToday">–</span>
+            <span class="dash-stat-lbl">Activos Hoy</span>
+        </div>
+    </div>
+    <div class="dash-stat">
+        <div class="dash-stat-icon di-appt"><span class="material-symbols-rounded">event_available</span></div>
+        <div class="dash-stat-info">
+            <span class="dash-stat-val" id="withAppointment">–</span>
+            <span class="dash-stat-lbl">Con Cita</span>
+        </div>
+    </div>
+    <div class="dash-stat">
+        <div class="dash-stat-icon di-team"><span class="material-symbols-rounded">support_agent</span></div>
+        <div class="dash-stat-info">
+            <span class="dash-stat-val" id="totalAsesores">–</span>
+            <span class="dash-stat-lbl">Asesores</span>
+        </div>
+    </div>
+</div>
+
+<!-- Funnel + Conversion -->
+<div class="dash-row">
+    <div class="dash-panel">
+        <div class="dash-panel-head">
+            <h2><span class="material-symbols-rounded pi">filter_alt</span> Embudo de Ventas</h2>
+            <a href="/dashboard/pipeline" class="btn btn-sm">Ver Pipeline →</a>
+        </div>
+        <div class="funnel-wrap" id="funnelChart"><div style="text-align:center;padding:32px;color:#9ca3af;font-style:italic">Cargando...</div></div>
+    </div>
+    <div class="dash-panel">
+        <div class="dash-panel-head">
+            <h2><span class="material-symbols-rounded pi">speed</span> Conversión</h2>
+        </div>
+        <div class="conv-wrap" id="convMetrics"><div style="text-align:center;padding:32px;color:#9ca3af;font-style:italic">Cargando...</div></div>
+    </div>
+</div>
+
+<!-- Leads + Team -->
+<div class="dash-row">
+    <div class="dash-panel">
+        <div class="dash-panel-head">
+            <h2><span class="material-symbols-rounded pi">history</span> Leads Recientes</h2>
+            <a href="/dashboard/conversations" class="btn btn-sm">Ver todos →</a>
+        </div>
+        <div style="overflow-x:auto">
+            <table class="rc-table">
+                <thead><tr><th>Lead</th><th>Proyecto</th><th>Estado</th><th>Contacto</th><th></th></tr></thead>
+                <tbody id="recentConvs"><tr><td colspan="5" style="text-align:center;padding:32px;color:#9ca3af;font-style:italic">Cargando...</td></tr></tbody>
+            </table>
+        </div>
+    </div>
+    <div class="dash-panel">
+        <div class="dash-panel-head">
+            <h2><span class="material-symbols-rounded pi">groups</span> Equipo</h2>
+        </div>
+        <div class="team-list" id="teamList"><div style="text-align:center;padding:32px;color:#9ca3af;font-style:italic">Cargando...</div></div>
+    </div>
+</div>
+
+<!-- Activity -->
+<div class="dash-panel" style="margin-bottom:22px">
+    <div class="dash-panel-head">
+        <h2><span class="material-symbols-rounded pi">bolt</span> Actividad Reciente</h2>
+    </div>
+    <div class="act-feed" id="actFeed"><div style="text-align:center;padding:32px;color:#9ca3af;font-style:italic">Cargando...</div></div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+var COLORS = {'Nuevo':'#6366f1','Calificado':'#8b5cf6','Contactado':'#06b6d4','Cita Agendada':'#0ea5e9','En Gestión':'#10b981','No Interesado':'#ef4444'};
+
+document.addEventListener('DOMContentLoaded', function() {
+    loadStats(); loadFunnel(); loadRecent(); loadTeam(); loadActivity();
+});
+
+function loadStats() {
+    fetch('/api/v1/dashboard/stats').then(function(r){return r.json()}).then(function(s){
+        anim('totalConversations', s.total_conversations);
+        anim('activeToday', s.active_today);
+        anim('withAppointment', s.with_appointment);
+        anim('totalAsesores', s.total_asesores);
+    }).catch(function(e){console.error(e)});
+}
+
+function loadFunnel() {
+    fetch('/api/v1/dashboard/lead-status').then(function(r){return r.json()}).then(function(statuses){
+        var fc = document.getElementById('funnelChart');
+        var mc = document.getElementById('convMetrics');
+        if (!statuses.length) { fc.innerHTML = '<p style="text-align:center;padding:32px;color:#9ca3af">Sin datos</p>'; mc.innerHTML = fc.innerHTML; return; }
+
+        var total = statuses.reduce(function(s,x){return s+x.count},0);
+
+        // Funnel
+        fc.innerHTML = statuses.map(function(s,i){
+            var pct = (s.count/total*100).toFixed(1);
+            var color = COLORS[s.estado_lead] || '#6b7280';
+            var w = Math.max(30, 100 - i*13);
+            return '<div class="fnl-row"><div class="fnl-bar-w" style="width:'+w+'%"><div class="fnl-bar" style="background:'+color+';animation-delay:'+i*0.1+'s"><span class="fnl-label">'+(s.estado_lead||'Sin estado')+'</span><span class="fnl-val">'+s.count+'</span></div></div><span class="fnl-pct">'+pct+'%</span></div>';
+        }).join('');
+
+        // Conversion SVG rings
+        var cita = 0, gestion = 0, noInt = 0;
+        statuses.forEach(function(s){
+            var l = (s.estado_lead||'').toLowerCase();
+            if (l.indexOf('cita') >= 0) cita = s.count;
+            if (l.indexOf('gesti') >= 0) gestion = s.count;
+            if (l.indexOf('no interesado') >= 0) noInt = s.count;
+        });
+        var convRate = total > 0 ? ((cita+gestion)/total*100).toFixed(1) : '0.0';
+        var activeRate = total > 0 ? ((total-noInt)/total*100).toFixed(1) : '0.0';
+        var lossRate = total > 0 ? (noInt/total*100).toFixed(1) : '0.0';
+
+        mc.innerHTML = ring(convRate,'#10b981','Conversión','Cita + Gestión') +
+                        ring(activeRate,'#3b82f6','Activos','En pipeline') +
+                        ring(lossRate,'#ef4444','Pérdida','No interesados');
+    }).catch(function(e){console.error(e)});
+}
+
+function ring(pct, color, label, sub) {
+    var r = 27, sw = 5, circ = 2 * Math.PI * r;
+    var offset = circ - (pct / 100) * circ;
+    return '<div class="conv-item">' +
+        '<div class="conv-ring-box">' +
+            '<svg width="66" height="66" viewBox="0 0 66 66" style="transform:rotate(-90deg)">' +
+                '<circle cx="33" cy="33" r="'+r+'" fill="none" stroke="#e5e7eb" stroke-width="'+sw+'"/>' +
+                '<circle cx="33" cy="33" r="'+r+'" fill="none" stroke="'+color+'" stroke-width="'+sw+'" stroke-dasharray="'+circ+'" stroke-dashoffset="'+offset+'" stroke-linecap="round" style="transition:stroke-dashoffset .8s ease"/>' +
+            '</svg>' +
+            '<span class="conv-ring-pct">'+pct+'%</span>' +
+        '</div>' +
+        '<div class="conv-ring-lbl">'+label+'</div>' +
+        '<div class="conv-ring-sub">'+sub+'</div>' +
+    '</div>';
+}
+
+function loadRecent() {
+    fetch('/api/v1/dashboard/conversations?limit=8&sort_by=timestamp_last_message&sort_dir=desc').then(function(r){return r.json()}).then(function(d){
+        var convs = d.items || d;
+        var tb = document.getElementById('recentConvs');
+        if (!convs.length) { tb.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:32px;color:#9ca3af">No hay leads</td></tr>'; return; }
+        tb.innerHTML = convs.map(function(c){
+            var ini = (c.nombre_lead||'?').split(' ').map(function(w){return w[0]}).join('').substring(0,2).toUpperCase();
+            var link = c.thread_id ? ' onclick="window.location=\'/dashboard/conversation/'+c.thread_id+'\'"' : '';
+            return '<tr class="rc-row"'+link+'>' +
+                '<td><div class="rc-lead"><div class="rc-av">'+ini+'</div><div><strong>'+(c.nombre_lead||'Sin nombre')+'</strong><span class="rc-phone">'+(c.wa_id||'')+'</span></div></div></td>' +
+                '<td><span class="rc-badge rc-proj">'+(c.proyecto||'-')+'</span></td>' +
+                '<td><span class="rc-badge rc-estado">'+(c.estado_lead||'Nuevo')+'</span></td>' +
+                '<td class="rc-time">'+(c.timestamp_last_message?timeAgo(c.timestamp_last_message):'-')+'</td>' +
+                '<td>'+(c.thread_id?'<a href="/dashboard/conversation/'+c.thread_id+'" class="rc-chat-btn"><span class="material-symbols-rounded" style="font-size:17px">chat_bubble</span></a>':'')+'</td>' +
+            '</tr>';
+        }).join('');
+    }).catch(function(e){console.error(e)});
+}
+
+function loadTeam() {
+    fetch('/api/v1/dashboard/asesores').then(function(r){return r.json()}).then(function(asesores){
+        var c = document.getElementById('teamList');
+        if (!asesores.length) { c.innerHTML = '<p style="text-align:center;padding:32px;color:#9ca3af">No hay asesores</p>'; return; }
+        c.innerHTML = asesores.map(function(a){
+            return '<div class="team-card"><div class="team-av">'+(a.nombre||'?')[0].toUpperCase()+'</div><div class="team-info"><strong>'+(a.nombre||'Sin nombre')+'</strong><span class="team-meta">'+a.cantidad_conversaciones+' leads</span></div><span class="team-badge '+(a.activo?'tb-on':'tb-off')+'">'+(a.activo?'Activo':'Inactivo')+'</span></div>';
+        }).join('');
+    }).catch(function(e){console.error(e)});
+}
+
+function loadActivity() {
+    fetch('/api/v1/dashboard/conversations?limit=10&sort_by=timestamp_last_message&sort_dir=desc').then(function(r){return r.json()}).then(function(d){
+        var convs = (d.items||d).filter(function(c){return c.timestamp_last_message});
+        var el = document.getElementById('actFeed');
+        if (!convs.length) { el.innerHTML = '<p style="text-align:center;padding:32px;color:#9ca3af">Sin actividad</p>'; return; }
+        el.innerHTML = convs.map(function(c){
+            var ic = getIco(c.estado_lead);
+            return '<div class="act-item"><div class="act-dot" style="background:'+ic.color+'"><span class="material-symbols-rounded" style="font-size:14px;color:#fff">'+ic.icon+'</span></div><div class="act-content"><strong>'+(c.nombre_lead||'Lead')+'</strong> — '+(c.estado_lead||'Nuevo')+(c.proyecto?' <span class="act-proj">'+c.proyecto+'</span>':'')+'</div><span class="act-time">'+timeAgo(c.timestamp_last_message)+'</span></div>';
+        }).join('');
+    }).catch(function(e){console.error(e)});
+}
+
+function getIco(e) {
+    if (!e) return {icon:'person_add',color:'#3b82f6'};
+    var s = e.toLowerCase();
+    if (s.indexOf('cita')>=0) return {icon:'event',color:'#f59e0b'};
+    if (s.indexOf('calificado')>=0) return {icon:'star',color:'#8b5cf6'};
+    if (s.indexOf('gesti')>=0) return {icon:'handshake',color:'#10b981'};
+    if (s.indexOf('contactado')>=0) return {icon:'call',color:'#06b6d4'};
+    if (s.indexOf('no interesado')>=0||s.indexOf('descartado')>=0) return {icon:'close',color:'#ef4444'};
+    return {icon:'person_add',color:'#3b82f6'};
+}
+
+function anim(id, end) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    if (!end || end === 0) { el.textContent = end || 0; return; }
+    var start = 0, dur = 500, t0 = null;
+    function step(ts) {
+        if (!t0) t0 = ts;
+        var p = Math.min((ts - t0) / dur, 1);
+        el.textContent = Math.floor(p * end);
+        if (p < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+}
+
+function timeAgo(d) {
+    var ms = new Date() - new Date(d);
+    var m = Math.floor(ms / 60000);
+    if (m < 1) return 'ahora';
+    if (m < 60) return 'hace ' + m + 'm';
+    var h = Math.floor(m / 60);
+    if (h < 24) return 'hace ' + h + 'h';
+    return 'hace ' + Math.floor(h / 24) + 'd';
+}
+</script>
+{% endblock %}

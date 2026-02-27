@@ -1,0 +1,233 @@
+{% extends "dashboard/base.html" %}
+
+{% block title %}Conversaciones{% endblock %}
+{% block page_title %}Conversaciones{% endblock %}
+
+{% block content %}
+<!-- Filters -->
+<div class="filters-bar">
+    <div class="filter-group">
+        <input type="text" id="searchInput" class="filter-input" placeholder="Buscar por nombre o WhatsApp...">
+    </div>
+    <div class="filter-group">
+        <select id="filterEstado" class="filter-select">
+            <option value="">Todos los estados</option>
+            <option value="nuevo">Nuevo</option>
+            <option value="calificado">Calificado</option>
+            <option value="contactado">Contactado</option>
+            <option value="cita_agendada">Cita agendada</option>
+            <option value="en_gestion">En gestión</option>
+            <option value="no_interesado">No interesado</option>
+        </select>
+    </div>
+    <div class="filter-group">
+        <select id="filterProyecto" class="filter-select">
+            <option value="">Todos los proyectos</option>
+        </select>
+    </div>
+    <div class="filter-group">
+        <select id="filterConstructora" class="filter-select">
+            <option value="">Todas las constructoras</option>
+        </select>
+    </div>
+    <button class="btn btn-primary" id="btnApplyFilters">
+        <span class="material-symbols-rounded" style="font-size:16px">filter_list</span> Filtrar
+    </button>
+    <button class="btn btn-sm" id="btnClearFilters">Limpiar</button>
+</div>
+
+<!-- Results info -->
+<div class="results-info">
+    <span id="resultsCount">-</span> conversaciones
+    <span id="paginationInfo"></span>
+</div>
+
+<!-- Conversations Table -->
+<div class="panel">
+    <div class="table-wrapper">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th class="sortable" data-sort="nombre_lead">Lead ↕</th>
+                    <th>Proyecto</th>
+                    <th>Constructora</th>
+                    <th class="sortable" data-sort="estado_lead">Estado ↕</th>
+                    <th>Datos</th>
+                    <th class="sortable" data-sort="timestamp_last_message">Último Contacto ↕</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody id="conversationsBody">
+                <tr><td colspan="7" class="loading-cell">Cargando...</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Pagination -->
+<div class="pagination" id="pagination"></div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+let currentPage = 1;
+const pageSize = 20;
+let totalCount = 0;
+let sortBy = 'timestamp_last_message';
+let sortDir = 'desc';
+
+document.addEventListener('DOMContentLoaded', () => {
+    loadConversations();
+    loadFilterOptions();
+
+    document.getElementById('btnApplyFilters').addEventListener('click', () => {
+        currentPage = 1;
+        loadConversations();
+    });
+
+    document.getElementById('btnClearFilters').addEventListener('click', () => {
+        document.getElementById('searchInput').value = '';
+        document.getElementById('filterEstado').value = '';
+        document.getElementById('filterProyecto').value = '';
+        document.getElementById('filterConstructora').value = '';
+        currentPage = 1;
+        loadConversations();
+    });
+
+    document.getElementById('searchInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { currentPage = 1; loadConversations(); }
+    });
+
+    document.querySelectorAll('.sortable').forEach(th => {
+        th.addEventListener('click', () => {
+            const field = th.dataset.sort;
+            if (sortBy === field) sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+            else { sortBy = field; sortDir = 'asc'; }
+            loadConversations();
+        });
+    });
+});
+
+async function loadFilterOptions() {
+    try {
+        const res = await fetch('/api/v1/dashboard/filter-options');
+        const data = await res.json();
+        const projSelect = document.getElementById('filterProyecto');
+        data.proyectos.forEach(p => {
+            if (p) projSelect.innerHTML += `<option value="${p}">${p}</option>`;
+        });
+        const consSelect = document.getElementById('filterConstructora');
+        data.constructoras.forEach(c => {
+            if (c) consSelect.innerHTML += `<option value="${c}">${c}</option>`;
+        });
+    } catch(e) { console.error('Error loading filters:', e); }
+}
+
+async function loadConversations() {
+    const search = document.getElementById('searchInput').value;
+    const estado = document.getElementById('filterEstado').value;
+    const proyecto = document.getElementById('filterProyecto').value;
+    const constructora = document.getElementById('filterConstructora').value;
+    const offset = (currentPage - 1) * pageSize;
+
+    const params = new URLSearchParams({
+        limit: pageSize, offset, sort_by: sortBy, sort_dir: sortDir
+    });
+    if (search) params.append('search', search);
+    if (estado) params.append('estado_lead', estado);
+    if (proyecto) params.append('proyecto', proyecto);
+    if (constructora) params.append('constructora_id', constructora);
+
+    try {
+        const res = await fetch(`/api/v1/dashboard/conversations?${params}`);
+        const data = await res.json();
+        const conversations = data.items || data;
+        totalCount = data.total || conversations.length;
+
+        document.getElementById('resultsCount').textContent = totalCount;
+
+        const tbody = document.getElementById('conversationsBody');
+        if (conversations.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="7" class="empty-cell">No se encontraron conversaciones</td></tr>';
+            document.getElementById('pagination').innerHTML = '';
+            return;
+        }
+
+        tbody.innerHTML = conversations.map(c => {
+            const initials = (c.nombre_lead || '?').split(' ').map(w => w[0]).join('').substring(0,2).toUpperCase();
+            return `
+            <tr class="table-row-hover" ${c.thread_id ? `onclick="window.location='/dashboard/conversation/${c.thread_id}'"` : ''} style="cursor:pointer">
+                <td>
+                    <div class="lead-cell">
+                        <div class="lead-avatar-sm">${initials}</div>
+                        <div>
+                            <strong>${c.nombre_lead || 'Sin nombre'}</strong>
+                            <span class="lead-phone">${c.wa_id || '-'}</span>
+                        </div>
+                    </div>
+                </td>
+                <td><span class="badge badge-project">${c.proyecto || '-'}</span></td>
+                <td><span class="badge badge-constructora">${c.constructora_id || '-'}</span></td>
+                <td>
+                    <span class="badge badge-status badge-${(c.estado_lead || '').toLowerCase().replace(/\\s+/g, '-')}">${c.estado_lead || 'Nuevo'}</span>
+                    ${c.tiene_descarte ? '<span class="indicator-discard" title="' + (c.motivo_descarte || 'Descartado') + '"> ⛔</span>' : ''}
+                    ${c.tiene_notas ? '<span class="indicator-notes" title="Notas de IA"> 📝</span>' : ''}
+                </td>
+                <td>${c.data_complete ? '✅' : '❌'}</td>
+                <td class="time-cell">${c.timestamp_last_message ? timeAgo(c.timestamp_last_message) : '-'}</td>
+                <td>
+                    ${c.thread_id ? `<a href="/dashboard/conversation/${c.thread_id}" class="btn-icon" title="Ver chat" onclick="event.stopPropagation()">
+                        <span class="material-symbols-rounded">chat_bubble</span>
+                    </a>` : '-'}
+                </td>
+            </tr>`;
+        }).join('');
+
+        renderPagination();
+    } catch(e) {
+        console.error('Error:', e);
+        document.getElementById('conversationsBody').innerHTML =
+            '<tr><td colspan="7" class="empty-cell">Error al cargar datos</td></tr>';
+    }
+}
+
+function renderPagination() {
+    const totalPages = Math.ceil(totalCount / pageSize);
+    if (totalPages <= 1) { document.getElementById('pagination').innerHTML = ''; return; }
+
+    let html = '';
+    if (currentPage > 1) html += `<button class="page-btn" onclick="goToPage(${currentPage-1})">← Anterior</button>`;
+    
+    const start = Math.max(1, currentPage - 2);
+    const end = Math.min(totalPages, currentPage + 2);
+    
+    for (let i = start; i <= end; i++) {
+        html += `<button class="page-btn ${i === currentPage ? 'active' : ''}" onclick="goToPage(${i})">${i}</button>`;
+    }
+    
+    if (currentPage < totalPages) html += `<button class="page-btn" onclick="goToPage(${currentPage+1})">Siguiente →</button>`;
+    
+    document.getElementById('pagination').innerHTML = html;
+    document.getElementById('paginationInfo').textContent = ` (página ${currentPage} de ${totalPages})`;
+}
+
+function goToPage(page) {
+    currentPage = page;
+    loadConversations();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function timeAgo(dateStr) {
+    const date = new Date(dateStr);
+    const now = new Date();
+    const diffMs = now - date;
+    const diffMins = Math.floor(diffMs / 60000);
+    if (diffMins < 1) return 'ahora';
+    if (diffMins < 60) return `hace ${diffMins}m`;
+    const diffHours = Math.floor(diffMins / 60);
+    if (diffHours < 24) return `hace ${diffHours}h`;
+    const diffDays = Math.floor(diffHours / 24);
+    return `hace ${diffDays}d`;
+}
+</script>
+{% endblock %}

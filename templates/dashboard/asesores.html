@@ -1,0 +1,106 @@
+{% extends "dashboard/base.html" %}
+
+{% block title %}Asesores{% endblock %}
+{% block page_title %}Equipo de Asesores{% endblock %}
+
+{% block content %}
+<!-- Summary -->
+<div class="stats-grid stats-grid-3">
+    <div class="stat-card">
+        <div class="stat-icon-wrap stat-icon-asesores">
+            <span class="material-symbols-rounded">groups</span>
+        </div>
+        <div class="stat-info">
+            <span class="stat-value" id="totalAsesores">-</span>
+            <span class="stat-label">Total Asesores</span>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon-wrap stat-icon-active">
+            <span class="material-symbols-rounded">check_circle</span>
+        </div>
+        <div class="stat-info">
+            <span class="stat-value" id="activeAsesores">-</span>
+            <span class="stat-label">Activos</span>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon-wrap stat-icon-conversations">
+            <span class="material-symbols-rounded">forum</span>
+        </div>
+        <div class="stat-info">
+            <span class="stat-value" id="totalConvAsesores">-</span>
+            <span class="stat-label">Leads Asignados</span>
+        </div>
+    </div>
+</div>
+
+<!-- Asesores Table -->
+<div class="panel">
+    <div class="panel-header">
+        <h2><span class="material-symbols-rounded panel-icon">badge</span> Lista de Asesores</h2>
+    </div>
+    <div class="table-wrapper">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Asesor</th>
+                    <th>Constructora</th>
+                    <th>CRM ID</th>
+                    <th>Estado</th>
+                    <th>Leads</th>
+                    <th>Cal.com</th>
+                </tr>
+            </thead>
+            <tbody id="asesoresBody">
+                <tr><td colspan="6" class="loading-cell">Cargando...</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+    try {
+        const res = await fetch('/api/v1/dashboard/asesores');
+        const asesores = await res.json();
+
+        const total = asesores.length;
+        const activos = asesores.filter(a => a.activo).length;
+        const totalConv = asesores.reduce((s, a) => s + (a.cantidad_conversaciones || 0), 0);
+
+        document.getElementById('totalAsesores').textContent = total;
+        document.getElementById('activeAsesores').textContent = activos;
+        document.getElementById('totalConvAsesores').textContent = totalConv;
+
+        const tbody = document.getElementById('asesoresBody');
+        if (asesores.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6" class="empty-cell">No hay asesores configurados</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = asesores.map(a => `
+            <tr>
+                <td>
+                    <div class="asesor-cell">
+                        <span class="asesor-avatar-sm">${(a.nombre || '?')[0].toUpperCase()}</span>
+                        <strong>${a.nombre || 'Sin nombre'}</strong>
+                    </div>
+                </td>
+                <td><span class="badge badge-constructora">${a.constructora_id || '-'}</span></td>
+                <td><code>${a.crm_id || '-'}</code></td>
+                <td><span class="badge ${a.activo ? 'badge-active' : 'badge-inactive'}">${a.activo ? 'Activo' : 'Inactivo'}</span></td>
+                <td><strong>${a.cantidad_conversaciones || 0}</strong></td>
+                <td>${a.calcom_user_id ? '<span class="badge badge-active">Configurado</span>' : '<span class="text-muted">-</span>'}</td>
+            </tr>
+        `).join('');
+    } catch(e) {
+        console.error('Error:', e);
+        document.getElementById('asesoresBody').innerHTML =
+            '<tr><td colspan="6" class="empty-cell">Error al cargar asesores</td></tr>';
+    }
+});
+</script>
+{% endblock %}

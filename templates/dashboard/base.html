@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Dashboard{% endblock %} | LeadsOps CRM</title>
+    <link rel="stylesheet" href="/static/css/dashboard.css?v={{ range(1,99999)|random }}">
+    <link rel="stylesheet" href="/static/css/chatbot-widget.css?v={{ range(1,99999)|random }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL@20..48,100..700,0..1" rel="stylesheet">
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+    <div class="dashboard-layout">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-logo">
+                    <div class="logo-icon-wrap">
+                        <span class="material-symbols-rounded">hub</span>
+                    </div>
+                    <div>
+                        <span class="logo-text">LeadsOps</span>
+                        <span class="logo-sub">CRM Platform</span>
+                    </div>
+                </div>
+            </div>
+            <nav class="sidebar-nav">
+                <div class="nav-section">
+                    <div class="nav-section-title">General</div>
+                    <a href="/dashboard" class="nav-link {% if active_page == 'dashboard' %}active{% endif %}">
+                        <span class="material-symbols-rounded nav-icon">space_dashboard</span>
+                        Dashboard
+                    </a>
+                    <a href="/dashboard/pipeline" class="nav-link {% if active_page == 'pipeline' %}active{% endif %}">
+                        <span class="material-symbols-rounded nav-icon">view_kanban</span>
+                        Pipeline
+                    </a>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">Gestión</div>
+                    <a href="/dashboard/conversations" class="nav-link {% if active_page == 'conversations' %}active{% endif %}">
+                        <span class="material-symbols-rounded nav-icon">chat</span>
+                        Conversaciones
+                    </a>
+                    <a href="/dashboard/asesores" class="nav-link {% if active_page == 'asesores' %}active{% endif %}">
+                        <span class="material-symbols-rounded nav-icon">groups</span>
+                        Asesores
+                    </a>
+                </div>
+            </nav>
+            <div class="sidebar-footer">
+                <div class="sidebar-footer-inner">
+                    <span class="env-badge">{{ environment or 'dev' }}</span>
+                    <span class="constructora-badge">{{ constructora_name or 'N/A' }}</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main content -->
+        <main class="main-content">
+            <header class="top-bar">
+                <div class="top-bar-left">
+                    <button class="mobile-toggle" id="sidebarToggle">
+                        <span class="material-symbols-rounded">menu</span>
+                    </button>
+                    <h1>{% block page_title %}Dashboard{% endblock %}</h1>
+                </div>
+                <div class="top-bar-right">
+                    <div class="top-bar-search">
+                        <span class="material-symbols-rounded">search</span>
+                        <input type="text" placeholder="Buscar leads, asesores..." id="globalSearch">
+                    </div>
+                    <div class="top-bar-user">
+                        <span class="constructora-chip">{{ constructora_name or '' }}</span>
+                    </div>
+                </div>
+            </header>
+            <div class="content-area {% block content_class %}{% endblock %}">
+                {% block content %}{% endblock %}
+            </div>
+        </main>
+    </div>
+
+    <!-- Lead Quick View Modal -->
+    <div class="modal-overlay" id="leadModal">
+        <div class="modal-container">
+            <div class="modal-header">
+                <h3 id="modalLeadName">Lead</h3>
+                <button class="modal-close" onclick="closeLeadModal()">
+                    <span class="material-symbols-rounded">close</span>
+                </button>
+            </div>
+            <div class="modal-body" id="modalBody">
+                <!-- Populated dynamically -->
+            </div>
+            <div class="modal-footer">
+                <a href="#" class="btn btn-primary" id="modalViewChat">
+                    <span class="material-symbols-rounded" style="font-size:16px">chat</span> Ver Conversación
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/dashboard.js"></script>
+    <script src="/static/js/chatbot-widget.js"></script>
+    {% block extra_scripts %}{% endblock %}
+</body>
+</html>
